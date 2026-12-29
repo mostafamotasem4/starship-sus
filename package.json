@@ -1,0 +1,15 @@
+{
+  "name": "starship-sus",
+  "version": "1.0.0",
+  "description": "Mobile-first multiplayer social deduction game inspired by Among Us",
+  "type": "module",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "check": "node --check server/index.js && node --check server/gameState.js && node --check shared/mapData.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "socket.io": "^4.7.5"
+  }
+}

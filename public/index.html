@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Starship Sus</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <!-- Game Canvas (z-index 1) -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Reactor red edge vignette -->
+  <div id="reactorVignette" class="hidden"></div>
+
+  <!-- HOME SCREEN -->
+  <section id="homeScreen" class="screen overlay-bg">
+    <div class="card home-card">
+      <h1 class="logo">STARSHIP <span>SUS</span></h1>
+      <p class="subtitle">Mobile social deduction • 4–10 players</p>
+
+      <label class="field-label" for="nameInput">Nickname</label>
+      <input id="nameInput" type="text" maxlength="12" placeholder="Your name" autocomplete="off" />
+
+      <div class="field-label">Suit Color</div>
+      <div id="homeColorPicker" class="color-grid"></div>
+
+      <div class="home-actions">
+        <button id="createRoomBtn" class="btn-primary">Create Room</button>
+        <div class="join-row">
+          <input id="codeInput" type="text" maxlength="4" placeholder="CODE" autocomplete="off" />
+          <button id="joinRoomBtn" class="btn-secondary">Join</button>
+        </div>
+      </div>
+      <div id="homeError" class="error-text"></div>
+    </div>
+  </section>
+
+  <!-- LOBBY SCREEN -->
+  <section id="lobbyScreen" class="screen overlay-bg hidden">
+    <div class="card lobby-card">
+      <div class="lobby-header">
+        <div>
+          <span class="badge">ROOM</span>
+          <strong id="lobbyCode" class="room-code">----</strong>
+        </div>
+        <div class="lobby-header-btns">
+          <button id="copyLinkBtn" class="btn-small">Copy Link</button>
+          <button id="leaveLobbyBtn" class="btn-small btn-danger-outline">Leave</button>
+        </div>
+      </div>
+
+      <div class="lobby-body">
+        <div class="lobby-col">
+          <div class="section-title">Players (<span id="playerCount">0</span>/10)</div>
+          <ul id="lobbyPlayerList" class="player-list"></ul>
+          <div class="section-title" style="margin-top:8px;">Pick Color</div>
+          <div id="lobbyColorPicker" class="color-grid compact"></div>
+        </div>
+
+        <div class="lobby-col settings-col">
+          <div class="section-title">Settings</div>
+          <div class="setting-row">
+            <span>Impostors</span>
+            <select id="setImpostors">
+              <option value="1">1</option>
+              <option value="2">2 (7+ players)</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <span>Kill Cooldown</span>
+            <select id="setKillCd">
+              <option value="15">15s</option>
+              <option value="25" selected>25s</option>
+              <option value="35">35s</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <span>Discussion Time</span>
+            <select id="setDiscTime">
+              <option value="15">15s</option>
+              <option value="30" selected>30s</option>
+              <option value="45">45s</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <span>Voting Time</span>
+            <select id="setVoteTime">
+              <option value="30">30s</option>
+              <option value="60" selected>60s</option>
+              <option value="90">90s</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <span>Tasks / Player</span>
+            <select id="setTasks">
+              <option value="3">3</option>
+              <option value="4" selected>4</option>
+              <option value="5">5</option>
+              <option value="6">6</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <span>Emergencies</span>
+            <select id="setEmerg">
+              <option value="1" selected>1</option>
+              <option value="2">2</option>
+            </select>
+          </div>
+          <label class="setting-row checkbox-row">
+            <span>Test Mode (2 players)</span>
+            <input id="setTestMode" type="checkbox" />
+          </label>
+          <button id="startGameBtn" class="btn-primary start-btn">Start Game</button>
+          <div id="lobbyError" class="error-text"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HUD (z-index 10) -->
+  <div id="hud" class="hidden">
+    <div class="hud-top-left">
+      <div class="task-bar-box">
+        <div class="task-bar-label">
+          <span>TASKS</span>
+          <span id="taskBarCount">0/0</span>
+        </div>
+        <div class="task-bar-track">
+          <div id="taskBarFill" class="task-bar-fill"></div>
+        </div>
+      </div>
+      <button id="taskListToggle" class="task-list-toggle">My Tasks ▾</button>
+      <ul id="taskList" class="task-list-panel hidden"></ul>
+    </div>
+
+    <div id="sabotageBanner" class="sabotage-banner hidden"></div>
+
+    <div class="hud-top-right">
+      <span id="hudRoomCode" class="hud-pill">----</span>
+      <button id="mapBtn" class="hud-icon-btn" title="Map">MAP</button>
+      <button id="muteBtn" class="hud-icon-btn" title="Mute">SFX</button>
+      <button id="hudLeaveBtn" class="hud-icon-btn" title="Leave">✕</button>
+    </div>
+
+    <!-- Virtual Joystick (bottom-left) -->
+    <div id="joystickZone" class="joystick-zone">
+      <div id="joystickBase" class="joystick-base">
+        <div id="joystickKnob" class="joystick-knob"></div>
+      </div>
+    </div>
+
+    <!-- Vent Hop Bar (impostor inside vent) -->
+    <div id="ventHopBar" class="vent-hop-bar hidden"></div>
+
+    <!-- Action Buttons (bottom-right) -->
+    <div class="action-cluster">
+      <button id="btnSabotage" class="action-btn btn-orange hidden">
+        <span>SAB</span>
+        <span class="cd-label" id="cdSab"></span>
+      </button>
+      <button id="btnVent" class="action-btn btn-blue hidden">
+        <span id="ventLabel">VENT</span>
+      </button>
+      <button id="btnKill" class="action-btn btn-red hidden">
+        <span>KILL</span>
+        <span class="cd-label" id="cdKill"></span>
+      </button>
+      <button id="btnReport" class="action-btn btn-yellow">
+        <span>REPORT</span>
+      </button>
+      <button id="btnUse" class="action-btn btn-green">
+        <span id="useLabel">USE</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- MINI-MAP OVERLAY (z-index 20) -->
+  <div id="mapModal" class="modal-overlay hidden">
+    <div class="modal-card map-modal-card">
+      <div class="modal-header">
+        <span>SHIP MAP</span>
+        <button id="closeMapBtn" class="btn-close">✕</button>
+      </div>
+      <canvas id="minimapCanvas" width="660" height="450"></canvas>
+    </div>
+  </div>
+
+  <!-- TASK / SABOTAGE MODAL (z-index 30) -->
+  <div id="taskModal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span id="taskModalTitle">Task</span>
+        <button id="closeTaskBtn" class="btn-close">✕</button>
+      </div>
+      <div id="taskModalBody"></div>
+    </div>
+  </div>
+
+  <!-- SABOTAGE SELECTOR POPUP (z-index 30) -->
+  <div id="sabotageMenu" class="modal-overlay hidden">
+    <div class="modal-card sab-menu-card">
+      <div class="modal-header">
+        <span>TRIGGER SABOTAGE</span>
+        <button id="closeSabMenuBtn" class="btn-close">✕</button>
+      </div>
+      <div class="sab-menu-btns">
+        <button id="trigLightsBtn" class="btn-sab-opt">
+          <strong>LIGHTS</strong>
+          <small>Blind crewmates (Electrical)</small>
+        </button>
+        <button id="trigReactorBtn" class="btn-sab-opt reactor">
+          <strong>REACTOR</strong>
+          <small>45s meltdown (Reactor)</small>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MEETING OVERLAY (z-index 40) -->
+  <div id="meetingOverlay" class="modal-overlay hidden">
+    <div class="meeting-card">
+      <div class="meeting-header">
+        <div>
+          <strong id="meetingTitle">EMERGENCY MEETING</strong>
+          <div id="meetingSub" class="meeting-sub"></div>
+        </div>
+        <div class="meeting-timer-box">
+          <span id="meetingPhaseTag">DISCUSSION</span>
+          <strong id="meetingTimer">30s</strong>
+        </div>
+      </div>
+
+      <div class="meeting-body">
+        <div class="meeting-vote-col">
+          <div id="voteGrid" class="vote-grid"></div>
+          <button id="skipVoteBtn" class="btn-secondary skip-btn">Skip Vote</button>
+        </div>
+
+        <div class="meeting-chat-col">
+          <div id="chatLog" class="chat-log"></div>
+          <form id="chatForm" class="chat-form">
+            <input id="chatInput" type="text" maxlength="140" placeholder="Send message..." autocomplete="off" />
+            <button type="submit" class="btn-small">Send</button>
+          </form>
+        </div>
+      </div>
+
+      <div id="meetingResultBanner" class="meeting-result hidden"></div>
+    </div>
+  </div>
+
+  <!-- ROLE REVEAL OVERLAY (z-index 50) -->
+  <div id="revealOverlay" class="full-overlay hidden">
+    <div id="revealRoleText" class="reveal-role">CREWMATE</div>
+    <div id="revealSubText" class="reveal-sub"></div>
+  </div>
+
+  <!-- GAME OVER OVERLAY (z-index 50) -->
+  <div id="gameoverOverlay" class="full-overlay hidden">
+    <div class="card gameover-card">
+      <h2 id="gameoverTitle" class="gameover-title">CREWMATES WIN</h2>
+      <p id="gameoverReason" class="subtitle"></p>
+      <ul id="gameoverRoles" class="player-list"></ul>
+      <button id="playAgainBtn" class="btn-primary hidden">Play Again</button>
+      <div id="gameoverWait" class="subtitle hidden">Waiting for host to restart...</div>
+    </div>
+  </div>
+
+  <!-- ROTATE PHONE PROMPT (z-index 60) -->
+  <div id="rotatePrompt" class="hidden">
+    <div class="rotate-box">
+      <div class="rotate-icon">↻</div>
+      <strong>Rotate your phone</strong>
+      <p>Play in landscape mode for the best controls.</p>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script type="module" src="/client.js"></script>
+</body>
+</html>
